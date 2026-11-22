@@ -28,6 +28,7 @@ If the windows-mcp tools aren't available, say so and stop. Don't try to drive t
 |---|---|
 | Publish a module | **servicestudio MCP `omlPublish`** — use the UI publish (Flow 3) only if `omlPublish` is unavailable or blocked |
 | Open a module from the environment, Manage Dependencies, create app/module, import a resource, close, switch tabs | **windows-mcp** (UI driving) — the servicestudio MCP cannot do these |
+| Remove unused dependencies (Ctrl+Shift+D) | **servicestudio MCP**: `applyModelApiCode` with `eSpace => { eSpace.RemoveUnusedDependencies(); }` + `omlMerge`. Same result as the shortcut |
 | Read or edit the model of the *already open* module (actions, screens, entities, validation) | **servicestudio MCP** (`createSessionToken` once per session, then pass the token) |
 
 The UI is slow and loads asynchronously, so most of the cost is waiting and verifying. The rules below exist to cut wasted screenshots and wrong guesses.
@@ -51,6 +52,7 @@ The UI is slow and loads asynchronously, so most of the cost is waiting and veri
 4. Type the name into the search box at the top of the dialog, using `clear: true`. The list filters **2–4 s after** you type, so wait before reading the results. An unfiltered A–Z list just means it hasn't caught up yet.
 5. **Resolve informal names.** Users say things like "the foo go module". Match the name without spaces or case (`FooOnGo`). If several modules match (`_BL`, `_Sync`, `_Theme`, `_CS`, …), open the one with **no suffix**, which is usually the app's main/UI module. Tell the user which one you opened and list the siblings, so they can redirect you in one word. If nothing matches, say so and list the closest names; don't open a guess.
 6. Double-click the row. A new tab opens and "Getting references from …" runs for about 15–30 s.
+   - **Several modules at once:** Ctrl+click each row in the dialog, then click **Open**. Each opens in its own tab. Keep the total open modules within about 8–10.
 7. It's done when the progress dialog is gone and the toolbar at the top center shows **1-Click Publish** or **Open in browser**. The status bar then shows "<Module> uploaded on <date> by <user>"; include that in your report.
 
 ## Flow 2 — Add a dependency (Manage Dependencies)
