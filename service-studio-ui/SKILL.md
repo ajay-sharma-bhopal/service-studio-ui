@@ -1,12 +1,15 @@
 ---
 name: service-studio-ui
-description: LAST RESORT. Drive the OutSystems Service Studio 11 desktop UI through the windows-mcp tools, only for what the servicestudio MCP (servicestudio-mcp-oml skill) cannot do - open a module from the server/environment, add or remove dependencies (Manage Dependencies), close modules, create new applications and modules (only after explicit user consent), import resource files. Always try the servicestudio MCP first (reading, editing, merging, refreshing references and publishing via omlPublish all go there). Never drive any app other than Service Studio without the user's consent.
+description: LAST RESORT. Drive the OutSystems Service Studio 11 desktop UI, in the background first (the user keeps mouse and keyboard) and through windows-mcp only when that gets stuck, only for what the servicestudio MCP (servicestudio-mcp-oml skill) cannot do - open a module from the server/environment, add or remove dependencies (Manage Dependencies), close modules, create new applications and modules (only after explicit user consent), import resource files. Always try the servicestudio MCP first (reading, editing, merging, refreshing references and publishing via omlPublish all go there). Never drive any app other than Service Studio without the user's consent.
 ---
 
 ## Rule 0 — MCP first, UI last (user rule, Nov 20, 2026)
 
 1. **Use the servicestudio MCP first** (`servicestudio-mcp-oml` skill) for everything it can do: reading the model, editing it (`applyModelApiCode` + `omlMerge`), validation, `omlRefreshReferences` and **publishing (`omlPublish`)**. Only use this UI skill when the MCP genuinely can't do the task (open a module from the server, Manage Dependencies, create app/module, import a resource file, close a tab) or the MCP call failed for a reason a retry won't fix. Say in one line why the UI is needed before you start.
 2. **Service Studio only.** windows-mcp may drive Service Studio and its own dialogs (file pickers it opens). To control **any other app** (Teams, Outlook, a browser, Word, the terminal, Explorer…), even to just switch to it, move or resize it, **ask the user first** and wait for a clear yes for that app and that action. Approval for one app or one action doesn't carry over to the next.
+3. **Background first, the user's mouse and keyboard last** (user rule, Dec 22, 2026). For every UI step:
+   1. `scripts/ss_bg.py` (see **Background driving**): the real pointer and keyboard stay free.
+   2. **Stuck?** The script says STOP, or the picture shows no change after two tries at the same step: use windows-mcp for that step only. Say in one line that you are about to use the mouse, and stop if the user is using it. Go back to the script for the next step.
 
 # Service Studio UI automation
 
@@ -33,7 +36,34 @@ If the windows-mcp tools aren't available, say so and stop. Don't try to drive t
 
 The UI is slow and loads asynchronously, so most of the cost is waiting and verifying. The rules below exist to cut wasted screenshots and wrong guesses.
 
-## Working with the screen
+## Background driving (first choice)
+
+`python scripts/ss_bg.py` sends clicks and text as window messages to one Service Studio window, and takes its picture even when another window covers it. Needs Python with Pillow; the window must not be minimised.
+
+| Command | Does |
+|---|---|
+| `windows` | Lists the main windows and open dialogs with their handles |
+| `tabs --window H [index]` | Lists the tabs, or selects one. Tabs have no names here: check which module is in front with the servicestudio MCP (`listOpenModules`, `isSelected`) |
+| `shot --window H file.png` | Picture of the window or dialog |
+| `click --window H X Y` | One click. X Y are pixels in that picture, no scaling |
+| `type --window H X Y "text" [--clear]` | Clicks the field and types; `--clear` empties it first |
+| `close --window H` | Closes a dialog without applying |
+
+- **More than one main window open?** The script refuses until you name one. Ask the user which window is yours, and never touch the other.
+- **Look before what counts:** take a picture before Apply, Create or any button that can't be undone, and read it.
+- **Service Studio may come to the front by itself** when a dialog opens. Nothing the user types elsewhere is used, but tell them before you start.
+- **Keyboard shortcuts** (Ctrl+Q, Ctrl+O) don't work this way: click the toolbar button instead.
+
+**Manage Dependencies in the background** (seen to work on 11.55; positions from a picture 826 x 660, take your own if the size differs):
+
+1. Select the module's tab, check it with `listOpenModules`, take a picture of the main window and click the plug icon in its toolbar.
+2. `windows` shows the dialog after about a second. The lists take 30 to 60 s: take a picture until modules appear.
+3. `type` the producer in the left search (130,105, `--clear`), wait 3 s, `click` its row (90,147), wait about 7 s.
+4. `type` the element in the right search (460,105, `--clear`), wait 3 s, take a picture. Tick only when exactly one row has that name: `click` its box (425,216), then take a picture to see the tick.
+5. Click Apply (575,626) after each producer. Cancel is at (768,626).
+6. Check the result through the servicestudio MCP. An entity that shows only its Id wasn't really ticked.
+
+## Working with the screen (windows-mcp, when the background way is stuck)
 
 - **Find the monitor first.** Run `DisplayInventory` once, or check `local-setup.md`. Then take screenshots of only the display Service Studio is on (`Screenshot` with `display: [n]`). That's much faster than the whole desktop.
 - **Scale coordinates.** Screenshots are often downscaled. The result reports a scale factor; multiply image coordinates by it before clicking.
