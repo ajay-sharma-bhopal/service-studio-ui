@@ -5,6 +5,10 @@
   ss_bg.py click --window H X Y                 one click; X Y are pixels in the picture made by `shot`
   ss_bg.py type  --window H X Y "text"          click the field, then type; --clear removes the old text first
   ss_bg.py close --window H                     close a dialog without applying it (refuses main windows)
+  ss_bg.py deps  --window D --producer P --out file.png Element ...
+                                                in an open Manage Dependencies dialog: choose the producer, find and tick each element,
+                                                and put a picture of every result in one file. Never clicks Apply. --row N chooses the
+                                                N-th module when the name matches several
   ss_bg.py tabs  --window H [index]             list the module tabs of a main window, or select one
 
 Works on Service Studio only: every handle is checked. With one main window --window may be left out; with more it is required.
@@ -75,14 +79,89 @@ def click(h, x, y):
     return c
 
 
-def shot(h, path):
+def grab(h):
     from PIL import Image
     l, t, r, b = rect(h); w, d = r - l, b - t; dc = u.GetWindowDC(h); m = g.CreateCompatibleDC(dc); bm = g.CreateCompatibleBitmap(dc, w, d); old = g.SelectObject(m, bm)
     u.PrintWindow(h, m, 2); head = (C.c_uint32 * 10)(40, w, (-d) & 0xFFFFFFFF, 1 | 32 << 16); buf = C.create_string_buffer(w * d * 4)
     g.SelectObject(m, old); g.GetDIBits(m, bm, 0, d, buf, head, 0); g.DeleteObject(bm); g.DeleteDC(m); u.ReleaseDC(h, dc)
     im = Image.frombuffer("RGB", (w, d), buf, "raw", "BGRX", 0, 1)
     if im.getextrema() == ((0, 0),) * 3: stop("the picture is empty")
-    im.save(path); print("%s %dx%d" % (path, w, d))
+    return im
+
+
+def shot(h, path): im = grab(h); im.save(path); print("%s %dx%d" % (path, im.width, im.height))
+
+
+def write(h, x, y, text, clear):
+    c = click(h, x, y); time.sleep(.4)
+    if clear:
+        for vk in [0x23] + [0x08] * 80: u.PostMessageW(c, 0x100, vk, 1); u.PostMessageW(c, 0x101, vk, 0xC0000001 - (1 << 32))
+        time.sleep(.5)
+    for ch in text: u.PostMessageW(c, 0x102, ord(ch), 1); time.sleep(.04)
+
+
+# ---- Manage Dependencies: places in the 826 x 660 picture of the dialog (Service Studio 11.55)
+LEFT, RIGHT = (20, 139, 322, 489), (352, 139, 806, 489)
+
+
+def settled(h, box, least, most, filled=True):
+    """Waits until a list stopped changing (and shows something); returns the whole picture."""
+    end, start, last = time.time() + most, time.time(), None
+    while time.time() < end:
+        im = grab(h); now = im.crop(box)
+        empty = all(a == b for a, b in now.getextrema())
+        if last is not None and now.tobytes() == last and time.time() - start > least and not (filled and empty): return im
+        last = now.tobytes(); time.sleep(.6)
+    return None
+
+
+def box_state(im, x, y):
+    """A tick box at this place: empty, ticked, partly or None."""
+    inner = [im.getpixel((a, b)) for a in range(x - 5, x + 6) for b in range(y - 5, y + 6)]
+    white = sum(min(p) > 248 for p in inner); blue = sum(p[2] > 235 and p[0] < 160 for p in inner)
+    if white > 100: return "empty"
+    if white + blue < 70 or blue < 30: return None
+    return "partly" if all(min(im.getpixel((x + d, y))) > 225 for d in (-2, 0, 2)) else "ticked"
+
+
+def leaf(im):
+    """The one element the search left: (x, y, state), or a reason why it is not exactly one."""
+    n = 0
+    while n < 8 and box_state(im, 365 + 20 * n, 156 + 20 * n): n += 1
+    if n < 2: return "nothing found"
+    y = 156 + 20 * n
+    if any(lo != hi for lo, hi in im.crop((356, y - 8, 800, y + 8)).getextrema()): return "more than one row matches"
+    return 365 + 20 * (n - 1), y - 20, box_state(im, 365 + 20 * (n - 1), y - 20)
+
+
+def deps(h, a):
+    from PIL import Image
+    def opt(n, d=None):
+        if n not in a: return d
+        i = a.index(n); v = a[i + 1]; del a[i:i + 2]; return v
+    producer, out, row = opt("--producer"), opt("--out"), opt("--row")
+    if not producer or not out or not a: sys.exit(__doc__)
+    if title(h) != "Manage Dependencies": stop("this is not the Manage Dependencies dialog")
+    im = settled(h, LEFT, 0, 90)
+    if im is None: stop("the module list did not load in 90 s")
+    if im.size != (826, 660): stop("the dialog is %dx%d, the places are known for 826x660: use shot and click" % im.size)
+    write(h, 130, 105, producer, True); im = settled(h, LEFT, 2.5, 15); rows = 0
+    # Modules are dark text; the last row is a blue link to Forge.
+    while im and rows < 19 and any(max(im.getpixel((x, y))) < 110 for x in range(23, 200) for y in range(141 + 18 * rows, 155 + 18 * rows)): rows += 1
+    if not rows: stop("no module matches " + producer)
+    if rows > 1 and not row: stop("%d modules match %s: look at a picture and add --row N" % (rows, producer))
+    click(h, 90, 147 + 18 * (int(row or 1) - 1)); time.sleep(1); pics, bad = [], 0
+    if settled(h, RIGHT, 2, 40) is None: stop("the elements of the producer did not load in 40 s")
+    for name in a:
+        write(h, 460, 105, name, True); im = settled(h, RIGHT, 2.5, 15, False); f = leaf(im) if im else "the list did not settle"
+        if isinstance(f, str): say = "NOT TICKED: " + f
+        elif f[2] != "empty": say = "left alone, already " + f[2]
+        else:
+            click(h, f[0], f[1]); time.sleep(1.2); im = grab(h); now = box_state(im, f[0], f[1]); say = "ticked" if now == "ticked" else "NOT TICKED: the box shows %s" % now
+        bad += say.startswith("NOT"); print("%s: %s" % (name, say)); pics.append((im or grab(h)).crop((0, 80, 826, 300)))
+    sheet = Image.new("RGB", (826, 220 * len(pics)))
+    for i, x in enumerate(pics): sheet.paste(x, (0, 220 * i))
+    sheet.save(out); print("%s: read every name in it, then click Apply (575,626) or Cancel (768,626)" % out); sys.exit(1 if bad else 0)
 
 
 def main():
@@ -91,17 +170,14 @@ def main():
     if cmd == "windows":
         for h in windows(): print(h, "dialog of %d" % u.GetWindow(h, 4) if u.GetWindow(h, 4) else "main", ascii(title(h)), rect(h), "minimised" if u.IsIconic(h) else "")
         return
-    if cmd not in ("shot", "click", "type", "close", "tabs"): sys.exit(__doc__)
+    if cmd not in ("shot", "click", "type", "close", "tabs", "deps"): sys.exit(__doc__)
     h = pick(a)
     if cmd == "shot": shot(h, a[0])
     elif cmd == "click": click(h, int(a[0]), int(a[1])); print("sent")
     elif cmd == "type":
-        clear = "--clear" in a; a = [x for x in a if x != "--clear"]; c = click(h, int(a[0]), int(a[1])); time.sleep(.4)
-        if clear:
-            for vk in [0x23] + [0x08] * 80: u.PostMessageW(c, 0x100, vk, 1); u.PostMessageW(c, 0x101, vk, 0xC0000001 - (1 << 32))
-            time.sleep(.5)
-        for ch in a[2]: u.PostMessageW(c, 0x102, ord(ch), 1); time.sleep(.04)
+        clear = "--clear" in a; a = [x for x in a if x != "--clear"]; write(h, int(a[0]), int(a[1]), a[2], clear)
         print("sent")
+    elif cmd == "deps": deps(h, a)
     elif cmd == "close":
         if not u.GetWindow(h, 4): stop("this is a main window, not a dialog")
         u.PostMessageW(h, 0x10, 0, 0); print("sent")

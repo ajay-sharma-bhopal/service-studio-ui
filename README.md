@@ -1,6 +1,6 @@
 ﻿# service-studio-ui
 
-A Claude Code skill for driving the OutSystems Service Studio 11 desktop UI: in the background first (`scripts/ss_bg.py`, your mouse and keyboard stay free), through the windows-mcp tools when that gets stuck. It covers opening a module from the server, Manage Dependencies, 1-Click Publish, closing a module, and finding elements.
+A Claude Code skill for driving the OutSystems Service Studio 11 desktop UI: in the background first (`scripts/ss_bg.py`, your mouse and keyboard stay free), through the windows-mcp tools when that gets stuck. It covers Manage Dependencies and creating applications and modules. Opening, closing and publishing go through the servicestudio MCP. `SKILL.md` holds the rules; `references/` has one file per job.
 
 ## Install
 
