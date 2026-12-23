@@ -43,7 +43,7 @@ def is_studio(h):
 
 def windows():
     out = []
-    u.EnumWindows(CB(lambda h, _: (u.IsWindowVisible(h) and title(h) and is_studio(h) and out.append(h)) or True), 0)
+    u.EnumWindows(CB(lambda h, _: (u.IsWindowVisible(h) and (title(h) or u.GetWindow(h, 4)) and is_studio(h) and out.append(h)) or True), 0)
     return out
 
 

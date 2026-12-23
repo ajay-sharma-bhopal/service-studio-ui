@@ -1,6 +1,6 @@
 # Create a new application or module (consent required)
 
-Use `ss_bg.py` (`shot`, `click`, `type`) for these steps. *The background way isn't tried here yet: take a picture after every step, and fall back to `windows-mcp.md` when a step gets stuck.*
+Use `ss_bg.py` (`shot`, `click`, `type`) for these steps. The background way works for every step here (seen on 11.55): take a picture after each one, and fall back to `windows-mcp.md` when a step gets stuck.
 
 Creating an application or module adds it to the shared environment, where everyone can see it. Removing it again means deleting it in Service Center, so it isn't easily undone. That's why this flow needs **explicit consent for the exact details**, every time.
 
@@ -30,3 +30,9 @@ Creating an application or module adds it to the shared environment, where every
 7. **Don't publish.** Publishing the new module is a separate decision (rule 7 in `SKILL.md`), which needs its own consent. If the user doesn't want the module, close the tab and pick **Don't Save** (only when they say so). The empty application then stays on the server until someone deletes it.
 
 Labels on these screens can differ slightly between Service Studio versions. If a button isn't where this flow says, find it on a picture by its label. If you can't, stop and describe what you see; don't click around guessing.
+
+**Traps seen on 11.55:**
+- A window holds 12 module tabs. When it is full, a new module opens in **another** Service Studio window, where someone else may be working. Count the tabs first and ask the user which one may close.
+- The module list of an application reloads several seconds after you return to it. Wait for it before a click, or the click opens a listed module.
+- Long text in a multi-line field can be cut off. Set long descriptions through the MCP.
+- **Move a module to another application** (needs consent like a new one): the arrow button on its row of the application page. Its key and its consumers stay the same.
