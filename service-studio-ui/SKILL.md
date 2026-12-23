@@ -26,7 +26,7 @@ description: LAST RESORT. Drive the OutSystems Service Studio 11 desktop UI, in 
 | Add or remove a dependency | **UI:** `references/dependencies.md` |
 | New application or module | **UI:** `references/create.md` (consent needed) |
 | Import a resource file, "Accessible by" of a screen, a theme's icon library | **UI:** picture, click, picture |
-| Keyboard shortcuts (foreground only) and their background equivalents | `references/shortcuts.md` |
+| Keyboard shortcuts for what the MCP can't do (foreground only) | `references/shortcuts.md` |
 | A step where the background script is stuck, or an old MCP without `openModule` | `references/windows-mcp.md` |
 
 **Opening a module through the MCP:** always from the server, never from Recent or a local file. `openModule` can't choose the window: with several windows open, the tab may appear in another one (seen on 11.55), or in a new window when one holds 12 tabs. It doesn't change the tab the user is on. The answer's `tabId` starts with the window number: tell the user where it opened, and if it is a window you must not touch, close it with `closeModule` and ask. An informal name ("the foo go module") means the match without a suffix (`_CS`, `_BL`…): say which one you opened and name the others. Never close a module the user opened.
