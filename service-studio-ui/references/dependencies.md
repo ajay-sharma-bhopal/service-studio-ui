@@ -11,6 +11,8 @@
 6. Click **Apply** (575,626) after each producer, even when more follow. Cancel is at (768,626). Applying takes a few seconds. Then open the dialog again for the next producer.
 7. **Check in the model** with an MCP probe. An entity that shows only its Id wasn't really ticked: tick the entity itself.
 
+**Typing dropped characters** (the search box shows "Fu" or "Notiion", or `deps` says no module matches): read the picture, then `click` the producer's row in the left list and `type` only into the right search box.
+
 **"More than one row matches":** a short name like `Project` also finds `Project_Write`. Take a `shot`, find the row of the element itself, `click` its box, take another picture.
 
 - **Not found?** If the search shows nothing, report "<element> not found in <producer>, or it isn't public" and move on to the next element. Don't tick a similarly named element unless the user confirms it. Making the element public means editing the producer, which is out of scope unless the user asks.
