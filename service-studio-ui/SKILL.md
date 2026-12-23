@@ -37,14 +37,17 @@ description: LAST RESORT. Drive the OutSystems Service Studio 11 desktop UI, in 
 | Command | Does |
 |---|---|
 | `windows` | Lists the main windows and open dialogs with their handles |
-| `tabs --window H [index]` | Lists the tabs or selects one. They have no names here: check with `listOpenModules` |
+| `tabs --window H [index]` | Lists the tabs with their module names, or selects one |
+| `closetab --window H <module name>` | Closes the tab with exactly this name, without the mouse. Only a tab you opened, or one the user said you may close. With unsaved changes Service Studio asks first |
 | `shot --window H file.png` | Picture of the window or dialog |
 | `click --window H X Y` | One click. X Y are pixels in that picture, no scaling |
 | `type --window H X Y "text" [--clear]` | Clicks the field and types; `--clear` empties it first |
 | `deps --window D --producer P --out file.png A B…` | Ticks several elements of one producer in one go, with a picture of each |
 | `close --window D` | Closes a dialog without applying |
 
-Service Studio may come to the front by itself when a dialog opens: tell the user before you start. Keyboard shortcuts don't work this way, click the toolbar button instead.
+Service Studio may come to the front by itself when a dialog opens: tell the user before you start. Keyboard shortcuts don't work this way (Ctrl+F4 to close a tab was tried too): click the toolbar button or use `closetab`.
+
+**Wrong window?** To open a module in a chosen window, free a tab there when it holds 12, then open it from that window's own environment tab: application, then the module's name. **Never use the real mouse while the user is working:** windows move between the picture and the click.
 
 ## Report
 

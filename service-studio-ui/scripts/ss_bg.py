@@ -9,7 +9,8 @@
                                                 in an open Manage Dependencies dialog: choose the producer, find and tick each element,
                                                 and put a picture of every result in one file. Never clicks Apply. --row N chooses the
                                                 N-th module when the name matches several
-  ss_bg.py tabs  --window H [index]             list the module tabs of a main window, or select one
+  ss_bg.py tabs  --window H [index]             list the module tabs of a main window with their names, or select one
+  ss_bg.py closetab --window H <module name>    close the tab with exactly this name. With unsaved changes Service Studio asks first: look at `windows`
 
 Works on Service Studio only: every handle is checked. With one main window --window may be left out; with more it is required.
 Needs Windows and Pillow. A minimised window can't be used."""
@@ -153,7 +154,7 @@ def deps(h, a):
     click(h, 90, 147 + 18 * (int(row or 1) - 1)); time.sleep(1); pics, bad = [], 0
     if settled(h, RIGHT, 2, 40) is None: stop("the elements of the producer did not load in 40 s")
     for name in a:
-        write(h, 460, 105, name, True); im = settled(h, RIGHT, 2.5, 15, False); f = leaf(im) if im else "the list did not settle"
+        write(h, 460, 105, name, True); im = settled(h, RIGHT, 2.5, 15, False); time.sleep(1.2); im = im and grab(h); f = leaf(im) if im else "the list did not settle"
         if isinstance(f, str): say = "NOT TICKED: " + f
         elif f[2] != "empty": say = "left alone, already " + f[2]
         else:
@@ -170,7 +171,7 @@ def main():
     if cmd == "windows":
         for h in windows(): print(h, "dialog of %d" % u.GetWindow(h, 4) if u.GetWindow(h, 4) else "main", ascii(title(h)), rect(h), "minimised" if u.IsIconic(h) else "")
         return
-    if cmd not in ("shot", "click", "type", "close", "tabs", "deps"): sys.exit(__doc__)
+    if cmd not in ("shot", "click", "type", "close", "tabs", "closetab", "deps"): sys.exit(__doc__)
     h = pick(a)
     if cmd == "shot": shot(h, a[0])
     elif cmd == "click": click(h, int(a[0]), int(a[1])); print("sent")
@@ -183,7 +184,7 @@ def main():
         u.PostMessageW(h, 0x10, 0, 0); print("sent")
     else:
         ps = os.path.join(os.path.dirname(os.path.abspath(__file__)), "ss_tabs.ps1")
-        sys.exit(subprocess.run(["powershell", "-NoProfile", "-ExecutionPolicy", "Bypass", "-File", ps, str(h)] + a[:1]).returncode)
+        sys.exit(subprocess.run(["powershell", "-NoProfile", "-ExecutionPolicy", "Bypass", "-File", ps, str(h)] + (["-Close", a[0]] if cmd == "closetab" else a[:1])).returncode)
 
 
 if __name__ == "__main__": main()
