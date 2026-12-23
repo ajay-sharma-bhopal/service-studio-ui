@@ -26,7 +26,6 @@ description: LAST RESORT. Drive the OutSystems Service Studio 11 desktop UI, in 
 | Add or remove a dependency | **UI:** `references/dependencies.md` |
 | New application or module | **UI:** `references/create.md` (consent needed) |
 | Import a resource file, "Accessible by" of a screen, a theme's icon library | **UI:** picture, click, picture |
-| Keyboard shortcuts for what the MCP can't do (foreground only) | `references/shortcuts.md` |
 | A step where the background script is stuck, or an old MCP without `openModule` | `references/windows-mcp.md` |
 
 **Opening a module through the MCP:** always from the server, never from Recent or a local file. `openModule` can't choose the window: with several windows open, the tab may appear in another one (seen on 11.55), or in a new window when one holds 12 tabs. It doesn't change the tab the user is on. The answer's `tabId` starts with the window number: tell the user where it opened, and if it is a window you must not touch, close it with `closeModule` and ask. An informal name ("the foo go module") means the match without a suffix (`_CS`, `_BL`…): say which one you opened and name the others. Never close a module the user opened.
@@ -46,7 +45,7 @@ description: LAST RESORT. Drive the OutSystems Service Studio 11 desktop UI, in 
 | `deps --window D --producer P --out file.png A B…` | Ticks several elements of one producer in one go, with a picture of each |
 | `close --window D` | Closes a dialog without applying |
 
-Service Studio may come to the front by itself when a dialog opens: tell the user before you start. Keyboard shortcuts don't work this way (Ctrl+F4 to close a tab was tried too): click the toolbar button or use `closetab`. With Service Studio in front, windows-mcp can send keys: see `references/shortcuts.md` (Ctrl+F4 closes the active tab; never F5).
+Service Studio may come to the front by itself when a dialog opens: tell the user before you start. Keyboard shortcuts don't work this way (Ctrl+F4 to close a tab was tried too): click the toolbar button or use `closetab`.
 
 **Wrong window?** To open a module in a chosen window, free a tab there when it holds 12, then open it from that window's own environment tab: application, then the module's name. **Never use the real mouse while the user is working:** windows move between the picture and the click.
 
