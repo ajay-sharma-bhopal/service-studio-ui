@@ -62,19 +62,21 @@ def pick(args):
 
 def view(h, x, y):
     """The embedded page under a point of the picture, and the point inside it."""
-    a = rect(h); sx, sy = a[0] + x, a[1] + y; found = []
+    a = rect(h); sx, sy = a[0] + x, a[1] + y
+    found = []
     def cb(c, _):
         r = rect(c)
         if u.IsWindowVisible(c) and cls(c) == "Chrome_RenderWidgetHostHWND" and r[0] <= sx < r[2] and r[1] <= sy < r[3]: found.append((c, r))
         return True
     u.EnumChildWindows(h, CB(cb), 0)
+    if not found: stop("no page under this point. While the PC is locked, Service Studio takes no clicks and pictures stay old: wait until it is unlocked")
     if len(found) != 1: stop("%d pages under this point: use windows-mcp for this control" % len(found))
     c, r = found[0]
     return c, ((sy - r[1]) << 16) | (sx - r[0])
 
 
 def click(h, x, y):
-    if not u.IsWindowEnabled(h) or any(u.GetWindow(x, 4) == h for x in windows()): stop("a dialog is open on top of this window: use the dialog's handle")
+    if not u.IsWindowEnabled(h) or any(u.GetWindow(x, 4) == h and (title(x) or rect(x)[3] - rect(x)[1] > 60) for x in windows()): stop("a dialog is open on top of this window: use the dialog's handle")
     c, p = view(h, x, y)
     for msg, w in ((0x200, 0), (0x201, 1), (0x202, 0)): u.PostMessageW(c, msg, w, p); time.sleep(.1)
     return c
@@ -125,17 +127,21 @@ def box_state(im, x, y):
     return "partly" if all(min(im.getpixel((x + d, y))) > 225 for d in (-2, 0, 2)) else "ticked"
 
 
+DY = 0   # a library module has a second line under the title, so its lists sit 12 px lower
+
+
 def leaf(im):
     """The one element the search left: (x, y, state), or a reason why it is not exactly one."""
     n = 0
-    while n < 8 and box_state(im, 365 + 20 * n, 156 + 20 * n): n += 1
+    while n < 8 and box_state(im, 365 + 20 * n, 156 + DY + 20 * n): n += 1
     if n < 2: return "nothing found"
-    y = 156 + 20 * n
+    y = 156 + DY + 20 * n
     if any(lo != hi for lo, hi in im.crop((356, y - 8, 800, y + 8)).getextrema()): return "more than one row matches"
     return 365 + 20 * (n - 1), y - 20, box_state(im, 365 + 20 * (n - 1), y - 20)
 
 
 def deps(h, a):
+    global DY, LEFT, RIGHT
     from PIL import Image
     def opt(n, d=None):
         if n not in a: return d
@@ -145,16 +151,17 @@ def deps(h, a):
     if title(h) != "Manage Dependencies": stop("this is not the Manage Dependencies dialog")
     im = settled(h, LEFT, 0, 90)
     if im is None: stop("the module list did not load in 90 s")
+    if any(lo != hi for lo, hi in im.crop((20, 72, 380, 82)).getextrema()): DY, LEFT, RIGHT = 12, (20, 151, 322, 489), (352, 151, 806, 489)
     if im.size != (826, 660): stop("the dialog is %dx%d, the places are known for 826x660: use shot and click" % im.size)
-    write(h, 130, 105, producer, True); im = settled(h, LEFT, 2.5, 15); rows = 0
+    write(h, 130, 105 + DY, producer, True); im = settled(h, LEFT, 2.5, 15); rows = 0
     # Modules are dark text; the last row is a blue link to Forge.
-    while im and rows < 19 and any(max(im.getpixel((x, y))) < 110 for x in range(23, 200) for y in range(141 + 18 * rows, 155 + 18 * rows)): rows += 1
+    while im and rows < 19 and any(max(im.getpixel((x, y))) < 110 for x in range(23, 200) for y in range(141 + DY + 18 * rows, 155 + DY + 18 * rows)): rows += 1
     if not rows: stop("no module matches " + producer)
     if rows > 1 and not row: stop("%d modules match %s: look at a picture and add --row N" % (rows, producer))
-    click(h, 90, 147 + 18 * (int(row or 1) - 1)); time.sleep(1); pics, bad = [], 0
+    click(h, 90, 147 + DY + 18 * (int(row or 1) - 1)); time.sleep(1); pics, bad = [], 0
     if settled(h, RIGHT, 2, 40) is None: stop("the elements of the producer did not load in 40 s")
     for name in a:
-        write(h, 460, 105, name, True); im = settled(h, RIGHT, 2.5, 15, False); time.sleep(1.2); im = im and grab(h); f = leaf(im) if im else "the list did not settle"
+        write(h, 460, 105 + DY, name, True); im = settled(h, RIGHT, 2.5, 15, False); time.sleep(1.2); im = im and grab(h); f = leaf(im) if im else "the list did not settle"
         if isinstance(f, str): say = "NOT TICKED: " + f
         elif f[2] != "empty": say = "left alone, already " + f[2]
         else:
