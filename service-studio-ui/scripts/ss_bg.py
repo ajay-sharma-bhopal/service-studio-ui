@@ -75,7 +75,11 @@ def view(h, x, y):
     return c, ((sy - r[1]) << 16) | (sx - r[0])
 
 
+SCALE = 1   # deps sets it when the dialog is drawn larger (screen scale 150 %): pictures are made smaller, clicks go to the larger place
+
+
 def click(h, x, y):
+    x, y = round(x * SCALE), round(y * SCALE)
     if not u.IsWindowEnabled(h) or any(u.GetWindow(x, 4) == h and (title(x) or rect(x)[3] - rect(x)[1] > 60) for x in windows()): stop("a dialog is open on top of this window: use the dialog's handle")
     c, p = view(h, x, y)
     for msg, w in ((0x200, 0), (0x201, 1), (0x202, 0)): u.PostMessageW(c, msg, w, p); time.sleep(.1)
@@ -89,7 +93,7 @@ def grab(h):
     g.SelectObject(m, old); g.GetDIBits(m, bm, 0, d, buf, head, 0); g.DeleteObject(bm); g.DeleteDC(m); u.ReleaseDC(h, dc)
     im = Image.frombuffer("RGB", (w, d), buf, "raw", "BGRX", 0, 1)
     if im.getextrema() == ((0, 0),) * 3: stop("the picture is empty")
-    return im
+    return im if SCALE == 1 else im.resize((round(w / SCALE), round(d / SCALE)), Image.BILINEAR)
 
 
 def shot(h, path): im = grab(h); im.save(path); print("%s %dx%d" % (path, im.width, im.height))
@@ -130,18 +134,18 @@ def box_state(im, x, y):
 DY = 0   # a library module has a second line under the title, so its lists sit 12 px lower
 
 
-def leaf(im):
+def leaf(im, first=False):
     """The one element the search left: (x, y, state), or a reason why it is not exactly one."""
     n = 0
     while n < 8 and box_state(im, 365 + 20 * n, 156 + DY + 20 * n): n += 1
     if n < 2: return "nothing found"
     y = 156 + DY + 20 * n
-    if any(lo != hi for lo, hi in im.crop((356, y - 8, 800, y + 8)).getextrema()): return "more than one row matches"
+    if not first and any(lo != hi for lo, hi in im.crop((356, y - 8, 800, y + 8)).getextrema()): return "more than one row matches: look at the picture, and when yours is the top one give its name as NAME:first"
     return 365 + 20 * (n - 1), y - 20, box_state(im, 365 + 20 * (n - 1), y - 20)
 
 
 def deps(h, a):
-    global DY, LEFT, RIGHT
+    global DY, LEFT, RIGHT, SCALE
     from PIL import Image
     def opt(n, d=None):
         if n not in a: return d
@@ -149,10 +153,13 @@ def deps(h, a):
     producer, out, row = opt("--producer"), opt("--out"), opt("--row")
     if not producer or not out or not a: sys.exit(__doc__)
     if title(h) != "Manage Dependencies": stop("this is not the Manage Dependencies dialog")
+    l, t, r, b = rect(h); SCALE = (r - l) / 826
+    if abs((b - t) / SCALE - 660) > 3: SCALE = 1
     im = settled(h, LEFT, 0, 90)
     if im is None: stop("the module list did not load in 90 s")
     if any(lo != hi for lo, hi in im.crop((20, 72, 380, 82)).getextrema()): DY, LEFT, RIGHT = 12, (20, 151, 322, 489), (352, 151, 806, 489)
     if im.size != (826, 660): stop("the dialog is %dx%d, the places are known for 826x660: use shot and click" % im.size)
+    click(h, 260, 105 + DY); time.sleep(1)  # All: the dialog remembers "In use" from the last time, and then a new producer is not in the list
     write(h, 130, 105 + DY, producer, True); im = settled(h, LEFT, 2.5, 15); rows = 0
     # Modules are dark text; the last row is a blue link to Forge.
     while im and rows < 19 and any(max(im.getpixel((x, y))) < 110 for x in range(23, 200) for y in range(141 + DY + 18 * rows, 155 + DY + 18 * rows)): rows += 1
@@ -161,7 +168,8 @@ def deps(h, a):
     click(h, 90, 147 + DY + 18 * (int(row or 1) - 1)); time.sleep(1); pics, bad = [], 0
     if settled(h, RIGHT, 2, 40) is None: stop("the elements of the producer did not load in 40 s")
     for name in a:
-        write(h, 460, 105 + DY, name, True); im = settled(h, RIGHT, 2.5, 15, False); time.sleep(1.2); im = im and grab(h); f = leaf(im) if im else "the list did not settle"
+        first = name.endswith(":first"); name = name[:-6] if first else name  # File_Get:first when File_GetBinary matches too
+        write(h, 460, 105 + DY, name, True); im = settled(h, RIGHT, 2.5, 15, False); time.sleep(1.2); im = im and grab(h); f = leaf(im, first) if im else "the list did not settle"
         if isinstance(f, str): say = "NOT TICKED: " + f
         elif f[2] != "empty": say = "left alone, already " + f[2]
         else:
@@ -169,7 +177,7 @@ def deps(h, a):
         bad += say.startswith("NOT"); print("%s: %s" % (name, say)); pics.append((im or grab(h)).crop((0, 80, 826, 300)))
     sheet = Image.new("RGB", (826, 220 * len(pics)))
     for i, x in enumerate(pics): sheet.paste(x, (0, 220 * i))
-    sheet.save(out); print("%s: read every name in it, then click Apply (575,626) or Cancel (768,626)" % out); sys.exit(1 if bad else 0)
+    sheet.save(out); print("%s: read every name in it, then click Apply (%d,%d) or Cancel (%d,%d)" % (out, 575 * SCALE, 626 * SCALE, 768 * SCALE, 626 * SCALE)); sys.exit(1 if bad else 0)
 
 
 def main():
