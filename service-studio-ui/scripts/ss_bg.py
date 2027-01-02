@@ -80,7 +80,7 @@ SCALE = 1   # deps sets it when the dialog is drawn larger (screen scale 150 %):
 
 def click(h, x, y):
     x, y = round(x * SCALE), round(y * SCALE)
-    if not u.IsWindowEnabled(h) or any(u.GetWindow(x, 4) == h and (title(x) or rect(x)[3] - rect(x)[1] > 60) for x in windows()): stop("a dialog is open on top of this window: use the dialog's handle")
+    if not u.IsWindowEnabled(h) or any(u.GetWindow(x, 4) == h and (title(x) or rect(x)[3] - rect(x)[1] > 130) for x in windows()): stop("a dialog is open on top of this window: use the dialog's handle")
     c, p = view(h, x, y)
     for msg, w in ((0x200, 0), (0x201, 1), (0x202, 0)): u.PostMessageW(c, msg, w, p); time.sleep(.1)
     return c
